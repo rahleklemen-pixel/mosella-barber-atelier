@@ -10,33 +10,128 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as EkipaRouteImport } from './routes/ekipa'
+import { Route as KontaktRouteImport } from './routes/kontakt'
+import { Route as NadzornaPloscaRouteImport } from './routes/nadzorna-plosca'
+import { Route as ONasRouteImport } from './routes/o-nas'
+import { Route as PrijavaRouteImport } from './routes/prijava'
+import { Route as RezervacijaRouteImport } from './routes/rezervacija'
+import { Route as StoritveRouteImport } from './routes/storitve'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const EkipaRoute = EkipaRouteImport.update({
+  id: '/ekipa',
+  path: '/ekipa',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const KontaktRoute = KontaktRouteImport.update({
+  id: '/kontakt',
+  path: '/kontakt',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NadzornaPloscaRoute = NadzornaPloscaRouteImport.update({
+  id: '/nadzorna-plosca',
+  path: '/nadzorna-plosca',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ONasRoute = ONasRouteImport.update({
+  id: '/o-nas',
+  path: '/o-nas',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrijavaRoute = PrijavaRouteImport.update({
+  id: '/prijava',
+  path: '/prijava',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RezervacijaRoute = RezervacijaRouteImport.update({
+  id: '/rezervacija',
+  path: '/rezervacija',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const StoritveRoute = StoritveRouteImport.update({
+  id: '/storitve',
+  path: '/storitve',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/ekipa': typeof EkipaRoute
+  '/kontakt': typeof KontaktRoute
+  '/nadzorna-plosca': typeof NadzornaPloscaRoute
+  '/o-nas': typeof ONasRoute
+  '/prijava': typeof PrijavaRoute
+  '/rezervacija': typeof RezervacijaRoute
+  '/storitve': typeof StoritveRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/ekipa': typeof EkipaRoute
+  '/kontakt': typeof KontaktRoute
+  '/nadzorna-plosca': typeof NadzornaPloscaRoute
+  '/o-nas': typeof ONasRoute
+  '/prijava': typeof PrijavaRoute
+  '/rezervacija': typeof RezervacijaRoute
+  '/storitve': typeof StoritveRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/ekipa': typeof EkipaRoute
+  '/kontakt': typeof KontaktRoute
+  '/nadzorna-plosca': typeof NadzornaPloscaRoute
+  '/o-nas': typeof ONasRoute
+  '/prijava': typeof PrijavaRoute
+  '/rezervacija': typeof RezervacijaRoute
+  '/storitve': typeof StoritveRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/ekipa'
+    | '/kontakt'
+    | '/nadzorna-plosca'
+    | '/o-nas'
+    | '/prijava'
+    | '/rezervacija'
+    | '/storitve'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/ekipa'
+    | '/kontakt'
+    | '/nadzorna-plosca'
+    | '/o-nas'
+    | '/prijava'
+    | '/rezervacija'
+    | '/storitve'
+  id:
+    | '__root__'
+    | '/'
+    | '/ekipa'
+    | '/kontakt'
+    | '/nadzorna-plosca'
+    | '/o-nas'
+    | '/prijava'
+    | '/rezervacija'
+    | '/storitve'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  EkipaRoute: typeof EkipaRoute
+  KontaktRoute: typeof KontaktRoute
+  NadzornaPloscaRoute: typeof NadzornaPloscaRoute
+  ONasRoute: typeof ONasRoute
+  PrijavaRoute: typeof PrijavaRoute
+  RezervacijaRoute: typeof RezervacijaRoute
+  StoritveRoute: typeof StoritveRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +143,67 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/ekipa': {
+      id: '/ekipa'
+      path: '/ekipa'
+      fullPath: '/ekipa'
+      preLoaderRoute: typeof EkipaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/kontakt': {
+      id: '/kontakt'
+      path: '/kontakt'
+      fullPath: '/kontakt'
+      preLoaderRoute: typeof KontaktRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/nadzorna-plosca': {
+      id: '/nadzorna-plosca'
+      path: '/nadzorna-plosca'
+      fullPath: '/nadzorna-plosca'
+      preLoaderRoute: typeof NadzornaPloscaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/o-nas': {
+      id: '/o-nas'
+      path: '/o-nas'
+      fullPath: '/o-nas'
+      preLoaderRoute: typeof ONasRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/prijava': {
+      id: '/prijava'
+      path: '/prijava'
+      fullPath: '/prijava'
+      preLoaderRoute: typeof PrijavaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/rezervacija': {
+      id: '/rezervacija'
+      path: '/rezervacija'
+      fullPath: '/rezervacija'
+      preLoaderRoute: typeof RezervacijaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/storitve': {
+      id: '/storitve'
+      path: '/storitve'
+      fullPath: '/storitve'
+      preLoaderRoute: typeof StoritveRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  EkipaRoute: EkipaRoute,
+  KontaktRoute: KontaktRoute,
+  NadzornaPloscaRoute: NadzornaPloscaRoute,
+  ONasRoute: ONasRoute,
+  PrijavaRoute: PrijavaRoute,
+  RezervacijaRoute: RezervacijaRoute,
+  StoritveRoute: StoritveRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

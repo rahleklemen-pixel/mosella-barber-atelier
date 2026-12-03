@@ -28,3 +28,8 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+- Editable placeholder content (services, barbers, studio contact) lives in src/lib/site-data.ts — one source for all pages.
+- Shared marketing sections live in src/components/site/sections.tsx and are reused by the homepage and the dedicated pages.
+- Header/Footer render in __root.tsx except under /nadzorna-plosca, which has its own dashboard shell.

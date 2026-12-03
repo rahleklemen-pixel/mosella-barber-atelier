@@ -1,0 +1,165 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useState } from "react";
+import { format } from "date-fns";
+import { sl } from "date-fns/locale";
+import { Check, ArrowLeft, ArrowRight, Users, User } from "lucide-react";
+import { toast } from "sonner";
+import { Calendar } from "@/components/ui/calendar";
+import { barbers, services, sampleTimes } from "@/lib/site-data";
+
+type Search = { brivec?: string; storitev?: string };
+
+export const Route = createFileRoute("/rezervacija")({
+  validateSearch: (search: Record<string, unknown>): Search => {
+    const out: Search = {};
+    if (typeof search["brivec"] === "string") out.brivec = search["brivec"];
+    if (typeof search["storitev"] === "string") out.storitev = search["storitev"];
+    return out;
+  },
+  head: () => ({
+    meta: [
+      { title: "Rezervacija — MOSELLA STUDIO" },
+      { name: "description", content: "Rezervirajte termin v studiu MOSELLA STUDIO v nekaj korakih, brez registracije." },
+      { property: "og:title", content: "Rezervacija — MOSELLA STUDIO" },
+      { property: "og:description", content: "Rezervirajte termin v nekaj korakih, brez registracije." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
+  component: BookingPage,
+});
+
+const steps = ["Brivec", "Storitev", "Datum", "Ura", "Podatki"];
+const ANY = "any";
+
+function BookingPage() {
+  const search = Route.useSearch();
+  const [step, setStep] = useState(search.brivec ? (search.storitev ? 2 : 1) : 0);
+  const [barber, setBarber] = useState<string | undefined>(search.brivec);
+  const [service, setService] = useState<string | undefined>(search.storitev);
+  const [date, setDate] = useState<Date | undefined>();
+  const [time, setTime] = useState<string | undefined>();
+  const [form, setForm] = useState({ name: "", email: "", phone: "" });
+
+  const svc = services.find((s) => s.id === service);
+  const brb = barber === ANY ? "Kateri koli prost brivec" : barbers.find((b) => b.id === barber)?.name;
+  const canNext = [!!barber, !!service, !!date, !!time, !!(form.name && form.email && form.phone)][step];
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+
+  const submit = () => toast("Spletno rezerviranje bo kmalu na voljo", { description: "Ta korak je zaenkrat samo predogled oblikovanja — rezervacija ni bila poslana." });
+
+  return (
+    <main className="pt-32 pb-24">
+      <div className="mx-auto max-w-6xl px-6 lg:px-10">
+        <p className="eyebrow">Book Appointment</p>
+        <h1 className="mt-5 text-5xl text-ivory sm:text-6xl">Rezervirajte svoj termin.</h1>
+        <p className="mt-4 text-sm text-muted-foreground">Brez registracije. Traja manj kot minuto.</p>
+
+        <ol className="mt-12 grid grid-cols-5 gap-2">
+          {steps.map((s, i) => (
+            <li key={s}>
+              <button type="button" disabled={i > step} onClick={() => setStep(i)} className="w-full text-left disabled:cursor-default">
+                <span className={`block h-px w-full transition-colors duration-500 ${i <= step ? "bg-gold" : "bg-border"}`} />
+                <span className={`mt-3 block text-[0.6rem] uppercase tracking-[0.2em] sm:text-[0.65rem] ${i === step ? "text-gold" : i < step ? "text-ivory/80" : "text-muted-foreground"}`}>
+                  <span className="hidden sm:inline">{String(i + 1).padStart(2, "0")} </span>{s}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ol>
+
+        <div className="mt-12 grid gap-10 lg:grid-cols-[minmax(0,1fr)_320px]">
+          <div key={step} className="animate-rise min-w-0">
+            {step === 0 && (
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Choice active={barber === ANY} onClick={() => setBarber(ANY)} icon={<Users className="size-5" />} title="Kateri koli prost brivec" sub="Najhitrejši razpoložljiv termin" />
+                {barbers.map((b) => (
+                  <Choice key={b.id} active={barber === b.id} onClick={() => setBarber(b.id)} icon={<User className="size-5" />} title={b.name} sub={b.role} />
+                ))}
+              </div>
+            )}
+            {step === 1 && (
+              <div className="grid gap-4">
+                {services.map((s) => (
+                  <Choice key={s.id} active={service === s.id} onClick={() => setService(s.id)} title={s.name} sub={`${s.duration} min · ${s.category}`} right={<span className="font-serif text-2xl text-gold">{s.price} €</span>} />
+                ))}
+              </div>
+            )}
+            {step === 2 && (
+              <div className="inline-block border border-border bg-card p-4">
+                <Calendar mode="single" selected={date} onSelect={(d) => { setDate(d); setTime(undefined); }} locale={sl} weekStartsOn={1} disabled={[{ before: today }, { dayOfWeek: [0] }]} className="pointer-events-auto p-3" />
+              </div>
+            )}
+            {step === 3 && (
+              <div>
+                <p className="mb-6 text-xs uppercase tracking-[0.2em] text-muted-foreground">Primer terminov — prava razpoložljivost bo dodana kasneje</p>
+                <div className="grid grid-cols-3 gap-3 sm:grid-cols-4">
+                  {sampleTimes.map((t) => (
+                    <button key={t} type="button" onClick={() => setTime(t)} className={`border py-4 text-sm tracking-wider transition-colors ${time === t ? "border-gold bg-gold text-primary-foreground" : "border-border text-ivory hover:border-gold/60"}`}>{t}</button>
+                  ))}
+                </div>
+              </div>
+            )}
+            {step === 4 && (
+              <div className="grid max-w-lg gap-6">
+                {([["name", "Ime in priimek", "text", "name"], ["email", "E-pošta", "email", "email"], ["phone", "Telefon", "tel", "tel"]] as const).map(([k, l, t, ac]) => (
+                  <label key={k} className="block">
+                    <span className="eyebrow">{l}</span>
+                    <input type={t} autoComplete={ac} value={form[k]} onChange={(e) => setForm({ ...form, [k]: e.target.value })} className="mt-3 w-full border-0 border-b border-input bg-transparent py-3 text-lg text-ivory outline-hidden transition-colors focus:border-gold" />
+                  </label>
+                ))}
+              </div>
+            )}
+
+            <div className="mt-12 flex items-center justify-between gap-4">
+              {step > 0 ? (
+                <button type="button" onClick={() => setStep(step - 1)} className="flex items-center gap-2 text-xs uppercase tracking-[0.2em] text-muted-foreground hover:text-ivory"><ArrowLeft className="size-4" /> Nazaj</button>
+              ) : <Link to="/" className="text-xs uppercase tracking-[0.2em] text-muted-foreground hover:text-ivory">Prekliči</Link>}
+              {step < 4 ? (
+                <button type="button" disabled={!canNext} onClick={() => setStep(step + 1)} className="btn-gold">Naprej <ArrowRight className="size-4" /></button>
+              ) : (
+                <button type="button" disabled={!canNext} onClick={submit} className="btn-gold">Potrdi rezervacijo</button>
+              )}
+            </div>
+          </div>
+
+          <aside className="h-fit border border-border bg-card p-8 lg:sticky lg:top-28">
+            <p className="eyebrow">Povzetek</p>
+            <dl className="mt-6 space-y-5 text-sm">
+              <Row k="Brivec" v={brb} />
+              <Row k="Storitev" v={svc?.name} />
+              <Row k="Datum" v={date ? format(date, "EEEE, d. MMMM yyyy", { locale: sl }) : undefined} />
+              <Row k="Ura" v={time} />
+            </dl>
+            <div className="mt-8 flex items-end justify-between border-t border-border pt-6">
+              <span className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Skupaj</span>
+              <span className="font-serif text-4xl text-gold">{svc ? `${svc.price} €` : "—"}</span>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </main>
+  );
+}
+
+function Row({ k, v }: { k: string; v: string | undefined }) {
+  return (
+    <div className="flex justify-between gap-4">
+      <dt className="text-muted-foreground">{k}</dt>
+      <dd className="min-w-0 text-right text-ivory">{v ?? "—"}</dd>
+    </div>
+  );
+}
+
+function Choice({ active, onClick, title, sub, icon, right }: { active: boolean; onClick: () => void; title: string; sub: string; icon?: React.ReactNode; right?: React.ReactNode }) {
+  return (
+    <button type="button" onClick={onClick} className={`grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-5 border p-6 text-left transition-all duration-300 ${active ? "border-gold bg-card" : "border-border hover:border-gold/50"}`}>
+      {icon ? <span className={`flex size-11 items-center justify-center rounded-full border ${active ? "border-gold text-gold" : "border-border text-muted-foreground"}`}>{icon}</span> : <span />}
+      <span className="min-w-0">
+        <span className="block font-serif text-2xl text-ivory">{title}</span>
+        <span className="mt-1 block text-xs uppercase tracking-[0.15em] text-muted-foreground">{sub}</span>
+      </span>
+      {right ?? <span className={`flex size-6 items-center justify-center rounded-full border ${active ? "border-gold bg-gold text-primary-foreground" : "border-border"}`}>{active && <Check className="size-3.5" />}</span>}
+    </button>
+  );
+}
