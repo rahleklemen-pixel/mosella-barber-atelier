@@ -1,11 +1,15 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import { format } from "date-fns";
 import { sl } from "date-fns/locale";
-import { Check, ArrowLeft, ArrowRight, Users, User } from "lucide-react";
-import { toast } from "sonner";
+import { Check, ArrowLeft, ArrowRight, Users, User, Loader2 } from "lucide-react";
 import { Calendar } from "@/components/ui/calendar";
-import { barbers, services, sampleTimes } from "@/lib/site-data";
+import { getBookingOptions, getSlots, createBooking } from "@/lib/booking.functions";
+
+const slug = (v: string) => v.toLowerCase().replace(/&/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const timeFmt = new Intl.DateTimeFormat("sl-SI", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Ljubljana" });
 
 type Search = { brivec?: string; storitev?: string };
 
@@ -34,19 +38,59 @@ const ANY = "any";
 
 function BookingPage() {
   const search = Route.useSearch();
+  const fetchOptions = useServerFn(getBookingOptions);
+  const fetchSlots = useServerFn(getSlots);
+  const book = useServerFn(createBooking);
+  const options = useQuery({ queryKey: ["booking-options"], queryFn: () => fetchOptions() });
+  const services = options.data?.services ?? [];
+  const barbers = options.data?.barbers ?? [];
+
   const [step, setStep] = useState(search.brivec ? (search.storitev ? 2 : 1) : 0);
   const [barber, setBarber] = useState<string | undefined>(search.brivec);
-  const [service, setService] = useState<string | undefined>(search.storitev);
+  const [serviceSel, setService] = useState<string | undefined>();
   const [date, setDate] = useState<Date | undefined>();
   const [time, setTime] = useState<string | undefined>();
-  const [form, setForm] = useState({ name: "", email: "", phone: "" });
+  const [form, setForm] = useState({ name: "", email: "", phone: "", website: "" });
+  const [requestKey] = useState(() => crypto.randomUUID());
 
+  const service = serviceSel ?? services.find((s) => s.id === search.storitev || slug(s.name) === search.storitev)?.id;
   const svc = services.find((s) => s.id === service);
-  const brb = barber === ANY ? "Kateri koli prost brivec" : barbers.find((b) => b.id === barber)?.name;
-  const canNext = [!!barber, !!service, !!date, !!time, !!(form.name && form.email && form.phone)][step];
-  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const barberId = barber && barber !== ANY && barbers.some((b) => b.id === barber) ? barber : null;
+  const brb = barber === ANY ? "Kateri koli prost brivec" : barbers.find((b) => b.id === barber)?.display_name;
+  const day = date ? format(date, "yyyy-MM-dd") : undefined;
 
-  const submit = () => toast("Spletno rezerviranje bo kmalu na voljo", { description: "Ta korak je zaenkrat samo predogled oblikovanja — rezervacija ni bila poslana." });
+  const slots = useQuery({
+    queryKey: ["slots", barberId, service, day],
+    queryFn: () => fetchSlots({ data: { barberId, serviceId: service!, day: day! } }),
+    enabled: step === 3 && !!service && !!day,
+  });
+
+  const mutation = useMutation({
+    mutationFn: () => book({ data: { barberId, serviceId: service!, start: time!, name: form.name, email: form.email.trim(), phone: form.phone, requestKey, website: form.website } }),
+  });
+
+  const validBarber = barber === ANY || !!barberId;
+  const canNext = [validBarber, !!service, !!date, !!time, !!(form.name.trim().length >= 2 && /.+@.+\..+/.test(form.email) && form.phone.trim().length >= 6)][step];
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const maxDay = new Date(today); maxDay.setDate(maxDay.getDate() + 90);
+
+  const submit = () => mutation.mutate();
+  const result = mutation.data;
+
+  if (result?.ok) {
+    return (
+      <main className="pt-32 pb-24">
+        <div className="mx-auto max-w-2xl px-6 text-center animate-rise">
+          <span className="mx-auto flex size-16 items-center justify-center rounded-full border border-gold text-gold"><Check className="size-7" /></span>
+          <p className="eyebrow mt-8">Rezervacija potrjena</p>
+          <h1 className="mt-5 text-5xl text-ivory">Se vidimo kmalu.</h1>
+          <p className="mt-6 text-muted-foreground">{svc?.name} · {date ? format(date, "EEEE, d. MMMM yyyy", { locale: sl }) : ""} ob {time ? timeFmt.format(new Date(time)) : ""}</p>
+          <p className="mt-2 text-xs uppercase tracking-[0.2em] text-muted-foreground">Potrditveno e-sporočilo še ni vklopljeno</p>
+          <Link to="/" className="btn-gold mt-12">Nazaj na začetno stran</Link>
+        </div>
+      </main>
+    );
+  }
 
   return (
     <main className="pt-32 pb-24">
@@ -70,32 +114,39 @@ function BookingPage() {
 
         <div className="mt-12 grid gap-10 lg:grid-cols-[minmax(0,1fr)_320px]">
           <div key={step} className="animate-rise min-w-0">
+            {options.isLoading && <p className="flex items-center gap-3 text-sm text-muted-foreground"><Loader2 className="size-4 animate-spin" /> Nalaganje…</p>}
+            {options.data?.error && <p className="text-sm text-destructive">{options.data.error}</p>}
+            {step === 0 && !options.isLoading && barbers.length === 0 && <p className="mb-6 text-xs uppercase tracking-[0.2em] text-muted-foreground">Ekipa še ni objavljena — izberite katerega koli prostega brivca</p>}
             {step === 0 && (
               <div className="grid gap-4 sm:grid-cols-2">
-                <Choice active={barber === ANY} onClick={() => setBarber(ANY)} icon={<Users className="size-5" />} title="Kateri koli prost brivec" sub="Najhitrejši razpoložljiv termin" />
+                <Choice active={barber === ANY} onClick={() => { setBarber(ANY); setTime(undefined); }} icon={<Users className="size-5" />} title="Kateri koli prost brivec" sub="Najhitrejši razpoložljiv termin" />
                 {barbers.map((b) => (
-                  <Choice key={b.id} active={barber === b.id} onClick={() => setBarber(b.id)} icon={<User className="size-5" />} title={b.name} sub={b.role} />
+                  <Choice key={b.id} active={barber === b.id} onClick={() => { setBarber(b.id); setTime(undefined); }} icon={<User className="size-5" />} title={b.display_name} sub={b.title} />
                 ))}
               </div>
             )}
             {step === 1 && (
               <div className="grid gap-4">
                 {services.map((s) => (
-                  <Choice key={s.id} active={service === s.id} onClick={() => setService(s.id)} title={s.name} sub={`${s.duration} min · ${s.category}`} right={<span className="font-serif text-2xl text-gold">{s.price} €</span>} />
+                  <Choice key={s.id} active={service === s.id} onClick={() => { setService(s.id); setTime(undefined); }} title={s.name} sub={`${s.duration_minutes} min · ${s.category}`} right={<span className="font-serif text-2xl text-gold">{s.price} €</span>} />
                 ))}
               </div>
             )}
             {step === 2 && (
               <div className="inline-block border border-border bg-card p-4">
-                <Calendar mode="single" selected={date} onSelect={(d) => { setDate(d); setTime(undefined); }} locale={sl} weekStartsOn={1} disabled={[{ before: today }, { dayOfWeek: [0] }]} className="pointer-events-auto p-3" />
+                <Calendar mode="single" selected={date} onSelect={(d) => { setDate(d); setTime(undefined); mutation.reset(); }} locale={sl} weekStartsOn={1} disabled={[{ before: today }, { after: maxDay }]} className="pointer-events-auto p-3" />
               </div>
             )}
             {step === 3 && (
               <div>
-                <p className="mb-6 text-xs uppercase tracking-[0.2em] text-muted-foreground">Primer terminov — prava razpoložljivost bo dodana kasneje</p>
+                {slots.isLoading && <p className="flex items-center gap-3 text-sm text-muted-foreground"><Loader2 className="size-4 animate-spin" /> Iščem proste termine…</p>}
+                {slots.data?.error && <p className="text-sm text-destructive">{slots.data.error}</p>}
+                {slots.data && !slots.data.error && slots.data.slots.length === 0 && (
+                  <p className="text-sm text-muted-foreground">Za ta dan ni prostih terminov. Izberite drug datum.</p>
+                )}
                 <div className="grid grid-cols-3 gap-3 sm:grid-cols-4">
-                  {sampleTimes.map((t) => (
-                    <button key={t} type="button" onClick={() => setTime(t)} className={`border py-4 text-sm tracking-wider transition-colors ${time === t ? "border-gold bg-gold text-primary-foreground" : "border-border text-ivory hover:border-gold/60"}`}>{t}</button>
+                  {slots.data?.slots.map((t) => (
+                    <button key={t} type="button" onClick={() => setTime(t)} className={`border py-4 text-sm tracking-wider transition-colors ${time === t ? "border-gold bg-gold text-primary-foreground" : "border-border text-ivory hover:border-gold/60"}`}>{timeFmt.format(new Date(t))}</button>
                   ))}
                 </div>
               </div>
@@ -108,6 +159,9 @@ function BookingPage() {
                     <input type={t} autoComplete={ac} value={form[k]} onChange={(e) => setForm({ ...form, [k]: e.target.value })} className="mt-3 w-full border-0 border-b border-input bg-transparent py-3 text-lg text-ivory outline-hidden transition-colors focus:border-gold" />
                   </label>
                 ))}
+                <input type="text" tabIndex={-1} autoComplete="off" aria-hidden="true" value={form.website} onChange={(e) => setForm({ ...form, website: e.target.value })} className="absolute -left-[9999px] size-px opacity-0" />
+                {result && !result.ok && <p className="text-sm text-destructive">{result.error}</p>}
+                {mutation.isError && <p className="text-sm text-destructive">Preverite vnesene podatke in poskusite znova.</p>}
               </div>
             )}
 
@@ -118,7 +172,7 @@ function BookingPage() {
               {step < 4 ? (
                 <button type="button" disabled={!canNext} onClick={() => setStep(step + 1)} className="btn-gold">Naprej <ArrowRight className="size-4" /></button>
               ) : (
-                <button type="button" disabled={!canNext} onClick={submit} className="btn-gold">Potrdi rezervacijo</button>
+                <button type="button" disabled={!canNext || mutation.isPending} onClick={submit} className="btn-gold">{mutation.isPending ? "Pošiljam…" : "Potrdi rezervacijo"}</button>
               )}
             </div>
           </div>
@@ -129,7 +183,7 @@ function BookingPage() {
               <Row k="Brivec" v={brb} />
               <Row k="Storitev" v={svc?.name} />
               <Row k="Datum" v={date ? format(date, "EEEE, d. MMMM yyyy", { locale: sl }) : undefined} />
-              <Row k="Ura" v={time} />
+              <Row k="Ura" v={time ? timeFmt.format(new Date(time)) : undefined} />
             </dl>
             <div className="mt-8 flex items-end justify-between border-t border-border pt-6">
               <span className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Skupaj</span>
