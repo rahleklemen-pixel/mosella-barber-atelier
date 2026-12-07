@@ -8,6 +8,13 @@
       "when": 1796394541532,
       "tag": "0000_booking_core_schema",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796658943791,
+      "tag": "0001_extra_windows_settings_30min_slots",
+      "breakpoints": true
     }
   ]
 }

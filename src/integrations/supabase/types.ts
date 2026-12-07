@@ -14,6 +14,25 @@ export type Database = {
   }
   public: {
     Tables: {
+      app_settings: {
+        Row: {
+          key: string
+          updated_at: string
+          value: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          key: string
+          updated_at?: string
+          value: NonNullable<Json>
+        }
+        Update: {
+          key?: string
+          updated_at?: string
+          value?: NonNullable<Json>
+        }
+        Relationships: []
+      }
       availability_blocks: {
         Row: {
           barber_id: string
@@ -216,6 +235,45 @@ export type Database = {
           id?: string
         }
         Relationships: []
+      }
+      schedule_overrides: {
+        Row: {
+          barber_id: string
+          created_at: string
+          day: string
+          end_time: string
+          id: string
+          note: string
+          start_time: string
+        }
+        ComputedFields: never
+        Insert: {
+          barber_id: string
+          created_at?: string
+          day: string
+          end_time: string
+          id?: string
+          note?: string
+          start_time: string
+        }
+        Update: {
+          barber_id?: string
+          created_at?: string
+          day?: string
+          end_time?: string
+          id?: string
+          note?: string
+          start_time?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "schedule_overrides_barber_id_fkey"
+            columns: ["barber_id"]
+            isOneToOne: false
+            referencedRelation: "barbers"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       services: {
         Row: {
