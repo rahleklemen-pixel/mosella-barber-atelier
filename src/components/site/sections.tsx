@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowUpRight, Clock, MapPin, Phone, Mail, User } from "lucide-react";
-import { services, barbers, studio } from "@/lib/site-data";
+import { useSiteContent } from "@/hooks/use-site-content";
 import interior from "@/assets/studio-interior.jpg";
 import tools from "@/assets/barber-tools.jpg";
 
@@ -27,19 +27,21 @@ export function PageIntro({ eyebrow, title, intro }: { eyebrow: string; title: s
 }
 
 export function ServicesSection() {
+  const { services } = useSiteContent();
   return (
     <section className="py-24 lg:py-32">
       <div className="mx-auto max-w-7xl px-6 lg:px-10">
         <div className="flex flex-col gap-8 md:flex-row md:items-end md:justify-between">
           <SectionHeading eyebrow="Storitve" title="Ritual natančnosti." intro="Vsaka storitev vključuje posvet, premium izdelke in pozornost do zadnjega detajla." />
-          <p className="text-[0.65rem] uppercase tracking-[0.25em] text-muted-foreground">* Cene in trajanja so primeri</p>
+          
         </div>
+        {services.length === 0 && <p className="mt-16 text-sm text-muted-foreground">Cenik bo kmalu objavljen.</p>}
         <div className="mt-16 grid gap-px border border-border bg-border sm:grid-cols-2 lg:grid-cols-3">
           {services.map((s, i) => (
             <article key={s.id} className="group relative flex flex-col bg-background p-8 transition-colors duration-500 hover:bg-card lg:p-10">
               <div className="flex items-center justify-between text-[0.65rem] uppercase tracking-[0.25em] text-muted-foreground">
                 <span>{String(i + 1).padStart(2, "0")} — {s.category}</span>
-                <span className="flex items-center gap-1.5"><Clock className="size-3" />{s.duration} min</span>
+                <span className="flex items-center gap-1.5"><Clock className="size-3" />{s.duration_minutes} min</span>
               </div>
               <h3 className="mt-10 text-3xl text-ivory">{s.name}</h3>
               <p className="mt-4 flex-1 text-sm leading-relaxed text-muted-foreground">{s.description}</p>
@@ -58,30 +60,31 @@ export function ServicesSection() {
 }
 
 export function BarbersSection() {
+  const { barbers } = useSiteContent();
   return (
     <section className="border-t border-border bg-charcoal/30 py-24 lg:py-32">
       <div className="mx-auto max-w-7xl px-6 lg:px-10">
         <SectionHeading eyebrow="Meet Our Barbers" title="Mojstri svojega obrti." intro="Ekipa izkušenih brivcev, ki združujejo klasično tehniko in sodoben občutek za slog." />
+        {barbers.length === 0 && <p className="mt-16 text-sm text-muted-foreground">Ekipo bomo predstavili kmalu.</p>}
         <div className="mt-16 grid gap-10 sm:grid-cols-2 lg:grid-cols-3">
           {barbers.map((b, i) => (
             <article key={b.id} className="group">
               <div className="relative aspect-[4/5] overflow-hidden border border-border bg-card">
-                <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 text-muted-foreground/60">
-                  <User className="size-16 stroke-[0.75]" />
-                  <span className="text-[0.6rem] uppercase tracking-[0.3em]">Portret — placeholder</span>
-                </div>
+                {b.photo_url ? <img src={b.photo_url} alt={b.display_name} loading="lazy" className="absolute inset-0 size-full object-cover" /> : (
+                  <div className="absolute inset-0 flex items-center justify-center text-muted-foreground/60"><User className="size-16 stroke-[0.75]" /></div>
+                )}
                 <span className="absolute left-5 top-5 font-serif text-5xl text-gold/30">{String(i + 1).padStart(2, "0")}</span>
                 <div className="absolute inset-x-0 bottom-0 h-1/2 bg-linear-to-t from-background/80 to-transparent" />
               </div>
               <div className="mt-6 flex items-start justify-between gap-4">
                 <div className="min-w-0">
-                  <p className="eyebrow">{b.role}</p>
-                  <h3 className="mt-2 text-3xl text-ivory">{b.name}</h3>
+                  <p className="eyebrow">{b.title}</p>
+                  <h3 className="mt-2 text-3xl text-ivory">{b.display_name}</h3>
                 </div>
               </div>
               <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{b.bio}</p>
               <p className="mt-3 text-xs uppercase tracking-[0.2em] text-ivory/60">{b.specialties.join(" · ")}</p>
-              <Link to="/rezervacija" search={{ brivec: b.id }} className="btn-line mt-6 w-full">Rezerviraj pri {b.name}</Link>
+              <Link to="/rezervacija" search={{ brivec: b.id }} className="btn-line mt-6 w-full">Rezerviraj pri {b.display_name}</Link>
             </article>
           ))}
         </div>
@@ -116,6 +119,7 @@ export function AboutSection() {
 }
 
 export function ContactSection() {
+  const { contact: studio, hours } = useSiteContent();
   return (
     <section className="border-t border-border py-24 lg:py-32">
       <div className="mx-auto grid max-w-7xl gap-16 px-6 lg:grid-cols-2 lg:px-10">
@@ -138,7 +142,7 @@ export function ContactSection() {
           <div className="mt-10">
             <p className="eyebrow">Delovni čas</p>
             <ul className="mt-5 space-y-3 text-sm">
-              {studio.hours.map((h) => (
+              {hours.map((h) => (
                 <li key={h.day} className="flex justify-between gap-4 text-muted-foreground"><span>{h.day}</span><span className="text-ivory">{h.time}</span></li>
               ))}
             </ul>

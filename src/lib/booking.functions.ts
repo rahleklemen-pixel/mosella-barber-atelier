@@ -72,3 +72,36 @@ export const createBooking = createServerFn({ method: "POST" })
     }
     return { ok: true as const, id: id as string };
   });
+
+export type SiteContent = {
+  services: { id: string; name: string; category: string; description: string; duration_minutes: number; price: number }[];
+  barbers: { id: string; display_name: string; title: string; bio: string; specialties: string[]; photo_url: string | null }[];
+  contact: { address: string; city: string; phone: string; email: string };
+  hours: { day: string; time: string }[];
+};
+
+// Public website content: active services, active barbers, contact and opening hours.
+export const getSiteContent = createServerFn({ method: "GET" }).handler(async (): Promise<SiteContent> => {
+  const empty: SiteContent = { services: [], barbers: [], contact: { address: "", city: "", phone: "", email: "" }, hours: [] };
+  try {
+    const sb = publicClient();
+    const [s, b, st] = await Promise.all([
+      sb.from("services").select("id, name, category, description, duration_minutes, price").eq("is_active", true).order("sort_order"),
+      sb.from("barbers").select("id, display_name, title, bio, specialties, photo_url").eq("is_active", true).order("sort_order"),
+      sb.from("app_settings").select("key, value"),
+    ]);
+    if (s.error || b.error || st.error) { console.error(s.error ?? b.error ?? st.error); return empty; }
+    const setting = (k: string) => st.data.find((x) => x.key === k)?.value;
+    const contact = z.object({ address: z.string(), city: z.string(), phone: z.string(), email: z.string() }).safeParse(setting("contact"));
+    const hours = z.array(z.object({ day: z.string(), time: z.string() })).safeParse(setting("opening_hours"));
+    return {
+      services: s.data.map((x) => ({ ...x, price: Number(x.price) })),
+      barbers: b.data,
+      contact: contact.success ? contact.data : empty.contact,
+      hours: hours.success ? hours.data : [],
+    };
+  } catch (e) {
+    console.error(e);
+    return empty;
+  }
+});

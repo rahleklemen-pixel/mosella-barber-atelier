@@ -1,8 +1,9 @@
 import { Link } from "@tanstack/react-router";
 import { Logo } from "./Logo";
-import { studio } from "@/lib/site-data";
+import { useSiteContent } from "@/hooks/use-site-content";
 
 export function Footer() {
+  const { contact: studio } = useSiteContent();
   return (
     <footer className="border-t border-border bg-charcoal/40">
       <div className="mx-auto grid max-w-7xl gap-12 px-6 py-20 md:grid-cols-4 lg:px-10">
