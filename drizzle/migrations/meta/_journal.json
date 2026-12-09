@@ -15,6 +15,13 @@
       "when": 1796658943791,
       "tag": "0001_extra_windows_settings_30min_slots",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796826407847,
+      "tag": "0002_admin_invites",
+      "breakpoints": true
     }
   ]
 }

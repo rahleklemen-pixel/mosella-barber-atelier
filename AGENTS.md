@@ -30,6 +30,9 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## Project rules
-- Editable placeholder content (services, barbers, studio contact) lives in src/lib/site-data.ts — one source for all pages.
+- Public content (services, barbers, contact, opening hours) comes from the database via getSiteContent, loaded once in the root route; read it with useSiteContent — one source for all pages.
 - Shared marketing sections live in src/components/site/sections.tsx and are reused by the homepage and the dedicated pages.
 - Header/Footer render in __root.tsx except under /nadzorna-plosca, which has its own dashboard shell.
+- Bookings are created only through the create_booking database function called from the createBooking server function — it holds the overlap, working-hours and duplicate checks.
+- Dashboard tabs live in src/components/dashboard and query the database from the browser so row-level security decides what each role sees; account creation/deactivation goes through src/lib/staff.functions.ts.
+- First admins are granted via the private admin_invites table on e-mail confirmation — no public signup ever gets a role automatically.
