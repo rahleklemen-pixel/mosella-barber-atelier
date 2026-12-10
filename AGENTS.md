@@ -36,3 +36,4 @@ use the editor.
 - Bookings are created only through the create_booking database function called from the createBooking server function — it holds the overlap, working-hours and duplicate checks.
 - Dashboard tabs live in src/components/dashboard and query the database from the browser so row-level security decides what each role sees; account creation/deactivation goes through src/lib/staff.functions.ts.
 - First admins are granted via the private admin_invites table on e-mail confirmation — no public signup ever gets a role automatically.
+- app_settings rows are private unless their key is listed in the two SELECT policies (currently contact, opening_hours); add a new public key to both policies — keeps future settings from leaking by default.
